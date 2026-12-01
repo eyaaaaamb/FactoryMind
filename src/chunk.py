@@ -15,8 +15,8 @@ OUT_PATH = ROOT / "data" / "processed" / "chunks.jsonl"    # chunks (output)
 # ---------- settings ----------
 TOP_LIMIT = 70       # a block that starts above this y is the header
 BOTTOM_LIMIT = 760   # a block that starts below this y is the footer
-MAX_TOKENS = 300     # target size: start a new chunk above this
-SOFT_MAX = 400       # a zone this small or smaller stays in ONE chunk
+MAX_TOKENS = 150
+SOFT_MAX = 200     # a zone this small or smaller stays in ONE chunk
 
 
 # ---------- Step 1: blocks in reading order, no header/footer ----------
