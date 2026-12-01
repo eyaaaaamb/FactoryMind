@@ -1,3 +1,6 @@
+import os
+os.environ["HF_HUB_OFFLINE"] = "1"
+
 import chromadb
 import ollama
 from embed import embed_texts
@@ -14,6 +17,7 @@ def retrieve(question):
     result = collection.query(
         query_embeddings=[q.tolist()],
         n_results=TOP_K,
+        where={"printed_page": {"$gt": 0}},     # skip front-matter chunks (page -1)
     )
     found = []
     for i in range(len(result["documents"][0])):
@@ -31,7 +35,7 @@ def build_prompt(question, found):
         parts.append(c["text"])
     context = "\n\n".join(parts)
     return f"""Answer the question using ONLY the context below.
-If the answer is not in the context, say "I don't know".
+If the context only partly answers the question, give what it says and state clearly what is missing. Only say "I don't know" if the context has nothing relevant.".
 
 Context:
 {context}
@@ -49,6 +53,8 @@ def ask_llm(prompt):
         think=False,
     )
     return response["message"]["content"]
+
+
 if __name__ == "__main__":
     question = "How do I limit the robot's speed for safety?"
     found = retrieve(question)
