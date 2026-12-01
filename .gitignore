@@ -1,12 +1,6 @@
 ﻿.venv/
 __pycache__/
-*.py[cod]
-.env
-.env.*
-!.env.example
-.vscode/
-.idea/
-
-data/
-chroma_db/
-.pytest_cache/
+data/raw/
+data/chroma/
+.agents/
+.claude/
