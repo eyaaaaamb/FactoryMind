@@ -1,0 +1,10 @@
+1. What maintenance does the robot arm need?
+2. How do I resume the robot after a protective stop?
+3. What does the indicator light on the robot arm mean?
+4. How do I connect the robot to the power supply?
+5. What is the robot intended to be used for?
+6. What should I do if the robot stops because of a safety signal?
+7. How often should the robot joint bolts be checked?
+8. What is the price of the Dobot CR5?
+9. Who is the CEO of Dobot?
+10. What is the weather in Shenzhen today?
