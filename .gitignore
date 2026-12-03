@@ -1,6 +1,7 @@
 ﻿.venv/
 __pycache__/
-data/raw/
-data/chroma/
+.env
+data/
+src/static/
 .agents/
 .claude/

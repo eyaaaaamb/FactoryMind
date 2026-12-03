@@ -1,15 +1,16 @@
-import os
+"""The web page (Streamlit). It draws the screen and calls rag.answer().
+
+Run with: streamlit run src/app.py
+Streamlit re-runs this whole file from top to bottom at every click.
+"""
 import html
-os.environ["HF_HUB_OFFLINE"] = "1"
 
 import streamlit as st
-from search import retrieve, build_prompt, ask_llm, to_english, is_smalltalk, greet
 
-PDF_FILE = "cr_series_user_guide_v1.5_2023-12-27_en.pdf"
-PAGE_OFFSET = 8      # PDF page = printed page + 8 (cover + 7 roman pages)
-DOBOT_SITE = "https://www.dobot-robots.com"
-DOBOT_CR = "https://dobot-robots.com/products/cr-series/dobot-cr-series.html"
+import config
+from rag import answer
 
+# Every visible label, in both languages. To add a language, add one entry here.
 TEXT = {
     "English": {
         "site": "Dobot official website",
@@ -39,13 +40,9 @@ TEXT = {
     },
 }
 
-st.set_page_config(page_title="FactoryMind", page_icon="🤖")
-
-lang = st.session_state.get("lang", "English")
-t = TEXT[lang]
-
-st.markdown("""
-<style>
+# Blue and white style. "margin: 0 -9999px" with matching padding is a trick
+# that stretches the blue bars to the full width of the browser window.
+CSS = """
 header[data-testid="stHeader"] {display: none;}
 .stApp {overflow-x: hidden;}
 .block-container {padding-top: 0 !important; max-width: 900px;}
@@ -66,15 +63,36 @@ header[data-testid="stHeader"] {display: none;}
 div.stButton > button {background: #1565d8; color: #fff; border: 0;
                        border-radius: 24px; padding: 8px 32px;}
 div.stButton > button:hover {background: #0a2540; color: #fff;}
-</style>
-""", unsafe_allow_html=True)
+"""
 
+
+def render_source(c: dict, t: dict) -> None:
+    """Show one source as a blue card; clicking it opens the PDF at that page."""
+    pdf_page = c["printed_page"] + config.PAGE_OFFSET  # the PDF viewer counts from the cover
+    link = f"{config.APP_URL}/app/static/{c['file']}#page={pdf_page}"
+    label = t["page"].format(p=c["printed_page"], pdf=pdf_page)
+    st.markdown(
+        f'<a class="src-card" href="{link}" target="_blank">'
+        f'<b>{label}</b>'
+        f'<small>{html.escape(c["file"])}</small>'
+        f'<small>{html.escape(c["section_path"])}</small></a>',
+        unsafe_allow_html=True,
+    )
+
+
+st.set_page_config(page_title="FactoryMind", page_icon="🤖")
+
+# The language switch stores its value in st.session_state["lang"].
+lang = st.session_state.get("lang", "English")
+t = TEXT[lang]
+
+st.markdown(f"<style>{CSS}</style>", unsafe_allow_html=True)
 st.markdown(f"""
 <div class="topbar">
   <span class="brand">FactoryMind</span>
   <span>
-    <a href="{DOBOT_SITE}" target="_blank">{t["site"]}</a>
-    <a href="{DOBOT_CR}" target="_blank">{t["cr"]}</a>
+    <a href="{config.DOBOT_SITE}" target="_blank">{t["site"]}</a>
+    <a href="{config.DOBOT_CR}" target="_blank">{t["cr"]}</a>
   </span>
 </div>
 <div class="hero">
@@ -84,38 +102,18 @@ st.markdown(f"""
 """, unsafe_allow_html=True)
 
 st.radio("Language / 语言", ["English", "中文"], key="lang", horizontal=True)
-
 question = st.text_input(t["label"], placeholder=t["placeholder"])
 
 if st.button(t["button"]) and question:
     with st.spinner(t["spinner"]):
-        if is_smalltalk(question):
-            result = {"answer": greet(question), "found": []}
-        else:
-            found = retrieve(to_english(question))
-            result = {"answer": ask_llm(build_prompt(question, found)), "found": found}
-    st.session_state["result"] = result
+        # Saved in the session, so the answer stays when the language is switched.
+        st.session_state["result"] = answer(question)
 
 result = st.session_state.get("result")
-
 if result:
     st.subheader(t["answer"])
-    st.markdown(result["answer"])
-
-    start = result["answer"].strip().lower().replace("’", "'")
-    refused = (start.startswith("i don't know") or start.startswith("i do not know")
-               or start.startswith("我不知道") or start.startswith("不知道"))
-
-    if not refused and result["found"]:
+    st.markdown(result.text)
+    if result.sources:  # greetings and refusals have no sources
         st.subheader(t["sources"])
-        for c in result["found"]:
-            pdf_page = c["printed_page"] + PAGE_OFFSET
-            link = f"http://localhost:8501/app/static/{PDF_FILE}#page={pdf_page}"
-            section = html.escape(c["section_path"])
-            label = t["page"].format(p=c["printed_page"], pdf=pdf_page)
-            st.markdown(
-                f'<a class="src-card" href="{link}" target="_blank">'
-                f'<b>{label}</b>'
-                f'<small>{section}</small></a>',
-                unsafe_allow_html=True,
-            )
+        for source in result.sources:
+            render_source(source, t)

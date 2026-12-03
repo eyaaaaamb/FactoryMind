@@ -6,14 +6,14 @@ bookmarks, adds quality flags, and saves pages.jsonl.
 """
 import json
 import re
-from pathlib import Path
 
 import pymupdf
 
+from config import PAGE_OFFSET, PDF_FILE, ROOT  # shared settings: defined only once
+
 # ---------- paths ----------
 
-ROOT = Path(__file__).resolve().parent.parent      # the FactoryMind folder
-PDF_PATH = ROOT / "data" / "raw" / "cr_series_user_guide_v1.5_2023-12-27_en.pdf"
+PDF_PATH = ROOT / "data" / "raw" / PDF_FILE
 OUT_PATH = ROOT / "data" / "processed" / "pages.jsonl"
 
 # ---------- facts about this document ----------

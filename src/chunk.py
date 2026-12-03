@@ -1,4 +1,13 @@
-"""Chunking: PDF blocks -> chunks.jsonl"""
+"""Chunking: cleaned PDF pages -> chunks.jsonl.
+
+For each PDF page:
+  1. read the text blocks in reading order, dropping header and footer by position
+  2. turn each block into units (one paragraph or one bullet each)
+  3. pack units into chunks of about MAX_TOKENS, never ending on a heading
+  4. split at section titles so every chunk gets the right section label
+Each chunk keeps its page numbers, so answers can cite the exact page.
+Run: python src/chunk.py   (then embed.py, then build_db.py)
+"""
 import json
 import re
 import sys
